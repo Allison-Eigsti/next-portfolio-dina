@@ -9,6 +9,17 @@ function toIsoString(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+function splitPhone(phone) {
+  const value = (phone ?? "").trim();
+  if (!value) return null;
+
+  const match = value.match(/^(\+\d+\s+)(.*)$/);
+  if (match) return { prefix: match[1], rest: match[2] };
+
+  const midpoint = Math.ceil(value.length / 2);
+  return { prefix: value.slice(0, midpoint), rest: value.slice(midpoint) };
+}
+
 export function serializeImage(image) {
   if (!image?.url || !image?.publicId) return null;
 
@@ -68,6 +79,10 @@ export function serializeProject(project) {
 export function serializeSettings(settings) {
   if (!settings) return null;
 
+  const [emailUser = "", ...emailRest] = (settings.contact?.email ?? "").split("@");
+  const phone = splitPhone(settings.contact?.phone);
+
+
   return {
     siteTitle: settings.siteTitle,
     siteDescription: settings.siteDescription ?? "",
@@ -79,8 +94,10 @@ export function serializeSettings(settings) {
       cvUrl: settings.about?.cvUrl ?? null,
     },
     contact: {
-      email: settings.contact?.email ?? "",
-      phone: settings.contact?.phone ?? "",
+      emailUser,
+      emailDomain: emailRest.join("@"),
+      phonePrefix: phone?.prefix ?? "",
+      phoneRest: phone?.rest ?? "",      
       availableForWork: settings.contact?.availableForWork === true,
       location: settings.contact?.location ?? "",
     },

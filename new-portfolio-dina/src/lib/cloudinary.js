@@ -1,3 +1,4 @@
+import "server-only";
 import cloudinaryPkg from "cloudinary";
 
 const cloudinary = cloudinaryPkg.v2;

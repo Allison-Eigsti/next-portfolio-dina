@@ -1,3 +1,4 @@
+import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { connectDB } from "@/lib/db";
 import {
@@ -44,7 +45,7 @@ export async function getCategoryWithProjects(slug) {
     category: category._id,
     published: true,
   })
-    .sort({ displayOrder: 1, createdAt: 1 })
+    .sort({ displayOrder: -1, createdAt: 1 })
     .lean();
 
   // A category with no published projects is treated as missing.
