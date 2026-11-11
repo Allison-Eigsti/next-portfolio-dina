@@ -3,10 +3,10 @@ const mongoose = require("mongoose");
 // schema para la configuración y información del sitio web
 const siteSettingsSchema = new mongoose.Schema(
   {
-    siteTitle: {
-      type: String,
-      required: true,
-    },
+    key: { type: String, default: "main", unique: true, immutable: true },
+    
+    siteTitle: { type: String, required: true, trim: true },
+    siteDescription: { type: String, trim: true, maxlength: 160 },
 
     about: {
       bio: {
@@ -14,6 +14,8 @@ const siteSettingsSchema = new mongoose.Schema(
         required: true,
         trim: true,
       },
+
+      portrait: imageSchema,
 
       software: {
         type: [String],
@@ -24,6 +26,8 @@ const siteSettingsSchema = new mongoose.Schema(
         type: [String],
         default: [],
       },
+
+      cvUrl: { type: String, trim: true }
     },
 
     contact: {
@@ -38,6 +42,8 @@ const siteSettingsSchema = new mongoose.Schema(
         type: String,
         trim: true,
       },
+
+      availableForWork: { type: Boolean, default: false },
 
       location: {
         type: String,
@@ -65,4 +71,7 @@ const siteSettingsSchema = new mongoose.Schema(
 
 const SiteSettings = mongoose.model("siteSettings", siteSettingsSchema);
 
-module.exports = SiteSettings;
+// Next.js hot reload re-runs this file, so reuse the model if it exists
+module.exports =
+  mongoose.models.SiteSettings ||
+  mongoose.model("SiteSettings", siteSettingsSchema);

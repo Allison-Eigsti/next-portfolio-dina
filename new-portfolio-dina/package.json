@@ -2,13 +2,22 @@
   "name": "new-portfolio-dina",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:copy": "node --env-file-if-exists=.env.local scripts/copy-legacy-data.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs",
+    "db:seed": "node --env-file-if-exists=.env.local scripts/db-seed.mjs",
+    "db:images": "node --env-file-if-exists=.env.local scripts/db-images.mjs",
+    "db:check": "node --env-file-if-exists=.env.local scripts/db-check.mjs",
+    "cloudinary:check": "node --env-file-if-exists=.env.local scripts/check-cloudinary.mjs"
   },
   "dependencies": {
+    "cloudinary": "^2.11.0",
+    "mongoose": "^9.12.1",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
@@ -17,6 +26,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "image-size": "^2.1.0",
     "tailwindcss": "4.3.3"
   }
 }

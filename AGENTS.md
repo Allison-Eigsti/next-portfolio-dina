@@ -1,7 +1,9 @@
 # Task: Migrate my portfolio from Express/React to a fullstack Next.js app
 
 ## Context
-This repo contains my old project (`backend/` = Express + Mongoose, `frontend/` = React) and a new Next.js scaffold. I'm migrating the old app into the Next.js project, keeping all existing functionality and data models. Deploy target is Vercel, database is MongoDB Atlas via Mongoose, and images are hosted on Cloudinary.
+The Next.js app lives at the repo root. The old Express/React code is in `legacy/backend` and `legacy/frontend` for reference only. Do not modify it, install its dependencies, or import from it. Copy and adapt code into the new structure. Deploy target is Vercel, database is MongoDB Atlas via Mongoose, and images are hosted on Cloudinary.
+
+Detect the Next.js version and whether the project is JavaScript or TypeScript, and follow those conventions. Keep the existing UI language and styling unless I say otherwise.
 
 First, inspect the repo: detect the Next.js version, whether it's JavaScript or TypeScript, and where the scaffold lives. Follow those conventions. Keep the existing UI language and styling unless I say otherwise.
 
@@ -32,7 +34,7 @@ A graphic design portfolio.
 - Public pages: Server Components, statically generated (`generateStaticParams` for all published categories and projects), updated via **on-demand revalidation** (`revalidatePath` / `revalidateTag`). Tag fetches such as `projects`, `category:{slug}`, and `settings`.
 - Admin: dynamic, never cached, `noindex`, client components only where needed (drag-and-drop, forms).
 - Check the caching docs for the installed Next.js version before implementing revalidation, since APIs have changed between versions.
-- Client components (`"use client"`) only for: mobile nav toggle, lightbox, contact form, interactive animations, and admin interactivity.
+Client components ("use client") only for: mobile nav toggle, lightbox, `EmailLink`, interactive animations, and admin interactivity.
 
 **URLs (slug-based)**
 ```
@@ -65,6 +67,15 @@ Keep the existing models, with these changes:
 
 **Category**: same `displayOrder` pattern for home page thumbnail order, plus optional `seoTitle` and `seoDescription`.
 
+**SiteSettings** (singleton, one document only)
+- Fields: `siteTitle` (required), `about.bio` (required, any length, no maxlength), `about.portrait` (imageSchema), `about.software`, `about.languages`, `contact.email` (required), `contact.phone`, `contact.location`, and `socialLinks`.
+- Add a `key: { type: String, default: "main", unique: true, immutable: true }` field to enforce a single document. Read with `findOne({ key: "main" })` and save with `findOneAndUpdate` with `upsert`. Seed it once.
+- Validate that social links start with `https://`.
+- Default meta descriptions are derived from the first ~155 characters of `about.bio`, not stored separately.
+- Use `mongoose.models.X || mongoose.model("X", schema)` on **every** model to avoid `OverwriteModelError` during hot reload.
+- Tag settings fetches with `settings` and revalidate that tag on save.
+- Preserve line breaks in `about.bio` when rendering (e.g. `white-space: pre-line`).
+
 ## Reordering
 - **Images within a project:** drag-and-drop with `@dnd-kit/sortable`, showing small Cloudinary thumbnail previews (e.g. `w_200,h_200,c_fill`). The client sends an ordered list of image `_id`s. The server rebuilds the array from the DB, **validates** that the ids match the current images exactly (return 409 otherwise, to avoid dropping images if the UI is stale), then saves.
 - **Projects within a category:** admin screen lists **all** projects in the category (including unpublished) with drag-and-drop. On save, renumber `displayOrder` to `0..n-1` with a single `bulkWrite`, filtering by both `_id` and `category`. The public query filters `published: true` and sorts by `displayOrder` ascending.
@@ -95,11 +106,39 @@ Vercel functions have a ~4.5 MB request body limit, so **do not upload images th
 - One `<h1>` per page. Project pages must render title, briefing, client, agency, year, and software as real HTML text.
 - Alt text is editable per image in the admin.
 
+## Public email protection
+The designer wants her email publicly visible on the Contact page instead of using a contact form. It must not appear as plain text in the HTML, props, or metadata, because scrapers fetch HTML and regex for `@`.
+
+- Store the full email in `SiteSettings.contact.email` as usual.
+- In the **server component**, split it with `email.split("@")` and pass `user` and `domain` to the client component as **separate props**. Never pass the full address as a single string. Next.js serializes props into the page payload, so a full address would leak there.
+- Create a small client component `EmailLink` (`"use client"`) that assembles the address in `useEffect` after mount and renders a normal `mailto:` link. Before hydration, render a fallback like "Email available when JavaScript is enabled".
+- Never include the email in `generateMetadata`, JSON-LD, the sitemap, Open Graph tags, `robots`, or any server-rendered text.
+- Apply the same technique to the phone number if it is shown publicly.
+- Keep the component accessible: a real `<a href="mailto:...">`, readable by screen readers after hydration.
+
+Reference implementation:
+
+```jsx
+"use client";
+import { useEffect, useState } from "react";
+
+export default function EmailLink({ user, domain }) {
+  const [email, setEmail] = useState(null);
+
+  useEffect(() => {
+    setEmail(`${user}@${domain}`);
+  }, [user, domain]);
+
+  if (!email) return <span>Email available when JavaScript is enabled</span>;
+  return <a href={`mailto:${email}`}>{email}</a>;
+}
+```
+
 ## Auth and admin
 Port the existing login and session logic, adapting to Next.js (middleware or route-level checks, secure httpOnly cookies). Protect **every** admin Route Handler and Server Action server-side, not just the UI. Tell me before changing the auth approach.
 
 ## Other
-- Contact form: Server Action or Route Handler, with spam protection (honeypot or Turnstile) and an email service such as Resend. Ask me which service I want.
+- There is **no contact form**. The Contact page is static and shows the public email via the `EmailLink` component (see "Public email protection"), plus any phone, location, and social links from settings.
 - Anything that doesn't fit serverless (WebSockets, cron, long-running jobs): flag it in the plan.
 - Mobile-first layouts, tested at narrow widths.
 - Don't touch `main`. Work on the current branch only. Don't commit unless I ask.
