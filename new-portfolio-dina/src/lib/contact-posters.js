@@ -5,7 +5,7 @@ export const CONTACT_POSTERS = [
   {
     url: "https://res.cloudinary.com/snb0nqnu/image/upload/v1791642079/v2.png",
     publicId: "v2",
-    alt: "Poster 1",
+    alt: "Inspirational Nothing Stays In Focus poster, red, black and orange color palette with blurred flower design",
     width: 1080,
     height: 1350,
     blurDataURL:
@@ -14,7 +14,7 @@ export const CONTACT_POSTERS = [
   {
     url: "https://res.cloudinary.com/snb0nqnu/image/upload/v1791642039/Kindness.png",
     publicId: "Kindness",
-    alt: "Poster 2",
+    alt: "Poster for Fight For Kindness non-profit, comprised of yellow word Kindness hidden among smaller words such as chaos, violence, noise, hate, orange background",
     width: 1080,
     height: 1350,
     blurDataURL:
@@ -23,7 +23,7 @@ export const CONTACT_POSTERS = [
   {
     url: "https://res.cloudinary.com/snb0nqnu/image/upload/v1791642065/SEv.png",
     publicId: "SEv",
-    alt: "Poster 3",
+    alt: "Sevilla The Sun Stays Here Longer poster, tan and dark grey, images of Seville, Spain",
     width: 1080,
     height: 1350,
     blurDataURL:
@@ -32,7 +32,7 @@ export const CONTACT_POSTERS = [
   {
     url: "https://res.cloudinary.com/snb0nqnu/image/upload/v1791642368/cumbia.jpg",
     publicId: "cumbia",
-    alt: "Poster 4",
+    alt: "Cumbia Sobre El Mar, El Buho, silhouette of couple dancing, dark blue background, white leaf details and text",
     width: 1024,
     height: 1280,
     blurDataURL:
