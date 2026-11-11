@@ -93,6 +93,7 @@ const projectSchema = new mongoose.Schema(
     displayOrder: {
       type: Number,
       required: true,
+      default: 0
     },
 
     published: {
@@ -114,5 +115,7 @@ const projectSchema = new mongoose.Schema(
 );
 
 const Project = mongoose.model("Project", projectSchema);
+
+projectSchema.index({ category: 1, displayOrder: 1 });
 
 module.exports = Project;

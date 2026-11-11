@@ -24,12 +24,7 @@ const categorySchema = new mongoose.Schema(
     },
 
     // miniatura de la categoría
-    thumbnail: imageSchema,
-
-    displayOrder: {
-      type: Number,
-      required: true,
-    },
+    thumbnail: imageSchema
   },
 
   {
