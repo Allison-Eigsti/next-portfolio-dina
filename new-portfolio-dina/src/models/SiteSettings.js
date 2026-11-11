@@ -49,6 +49,13 @@ const siteSettingsSchema = new mongoose.Schema(
         type: [String],
         default: [],
       },
+
+      // Kept from the legacy schema for data compatibility. No public page
+      // currently renders it; the admin can use it for a future CV link.
+      cvUrl: {
+        type: String,
+        trim: true,
+      },
     },
 
     contact: {

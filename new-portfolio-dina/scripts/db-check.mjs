@@ -70,6 +70,14 @@ async function main() {
     displayOrder: { $exists: false },
   });
 
+  const categoryOrdersMissing = await Category.countDocuments({
+    displayOrder: { $exists: false },
+  });
+
+  const projectPublishedMissing = await Project.countDocuments({
+    published: { $exists: false },
+  });
+
   const categoryThumbsMissingBlur = await Category.countDocuments({
     thumbnail: { $exists: true, $ne: null },
     $or: [
@@ -192,6 +200,8 @@ async function main() {
   check("project thumbnails have dimensions", projectThumbsMissing === 0, `${projectThumbsMissing} missing`);
   check("project images have dimensions", projectImagesMissing === 0, `${projectImagesMissing} projects missing dimensions`);
   check("projects have displayOrder", projectOrdersMissing === 0, `${projectOrdersMissing} missing`);
+  check("categories have displayOrder", categoryOrdersMissing === 0, `${categoryOrdersMissing} missing`);
+  check("projects have a published flag", projectPublishedMissing === 0, `${projectPublishedMissing} missing`);
   check("settings portrait is set", settingsPortraitMissing === 0, `${settingsPortraitMissing} missing`);
   check(
     "settings portrait has dimensions",
@@ -221,6 +231,10 @@ async function main() {
   check(
     "project category/displayOrder index exists",
     hasIndex(indexes.projects, { category: 1, displayOrder: 1 }),
+  );
+  check(
+    "category displayOrder index exists",
+    hasIndex(indexes.categories, { displayOrder: 1, createdAt: 1 }),
   );
   check(
     "settings key index is unique",

@@ -2,12 +2,12 @@
 
 ## Status
 
-Layers 1 and 2 are complete on `nextjs-migration` and awaiting review. Each
+Layers 1 to 3 are complete on `nextjs-migration` and awaiting review. Each
 layer stops for review before the next one starts.
 
 - [x] Layer 1: DB connection and models
 - [x] Layer 2: Cloudinary image component and helpers
-- [ ] Layer 3: Public pages (home, category, project, about, contact)
+- [x] Layer 3: Public pages (home, category, project, about, contact)
 - [ ] Layer 4: SEO (metadata, sitemap, robots, JSON-LD)
 - [ ] Layer 5: Auth and admin layout
 - [ ] Layer 6: Admin CRUD for categories, projects, and settings
@@ -49,6 +49,47 @@ layer stops for review before the next one starts.
 - `npm run lint`, `npm run build`, `npm run db:check`, `npm run db:images`, and
   `npm run cloudinary:check` pass.
 
+### Layer 3 result
+
+- Added the public route group `src/app/(public)/` with its own layout:
+  - `/` home with one tile per category that has published projects.
+  - `/work/[categorySlug]` category listing, published projects only.
+  - `/work/[categorySlug]/[projectSlug]` project detail with a lightbox.
+  - `/about`, `/contact`, and public 404 pages.
+- Added the data layer `src/lib/public-data.js`. Every accessor uses
+  `"use cache"` with `cacheLife("max")` and tags (`categories`, `projects`,
+  `category:{slug}`, `settings`), so layer 9 only has to wire `revalidateTag`.
+- Added `src/lib/serialize.js`; ids, dates, and images are converted to plain
+  values before they reach client components.
+- `Category.displayOrder` was added (required, default `0`, index
+  `{ displayOrder: 1, createdAt: 1 }`). Existing categories were backfilled
+  `1..n` in creation order by `scripts/db-migrate.mjs`.
+- `Project.published` was backfilled to `true` for the 7 imported projects with
+  the one-time `scripts/db-publish-existing.mjs` helper. It must not be run
+  again after launch, or it republishes drafts.
+- `SiteSettings.about.cvUrl` was restored as an optional field for data
+  compatibility. Nothing renders it yet; the value was already dropped from the
+  dev copy in layer 1.
+- Public UI strings are English: `WORK`, `ABOUT`, `CONTACT`, `HELLO, I'M`,
+  `Software`, `Languages`, 404 and error copy.
+- The email and the phone number are no longer rendered by the server. The
+  server splits them and passes `user`/`domain` and `prefix`/`rest` to the
+  `EmailLink` and `PhoneLink` client components, which assemble the value only
+  after hydration.
+- Added a minimal accessible lightbox (`ProjectGallery`): click or keyboard to
+  open, `Escape` to close, arrow keys to move between images, focus is moved to
+  the close button and restored to the trigger, and background scrolling is
+  locked while it is open.
+- Added a footer with the site name, social links, and `© 2026`.
+- The home page uses static, deterministic vertical offsets
+  (`0, 56, -40, 72, -24, 48`) instead of the legacy random shuffle.
+- The legacy theme (`globals.css`), the Inter font through `next/font`, and the
+  public components (`Navbar`, `FlickerLink`, `ProjectThumbnail`,
+  `ProjectCard`) were ported from the legacy frontend.
+- `npm run lint`, `npm run build`, `npm run db:check`, `npm run db:images`, and
+  `npm run cloudinary:check` pass. The build prerenders every published
+  category and project.
+
 ## 1. Current state
 
 - The Next.js app lives in `new-portfolio-dina/`. It is **Next.js 16.4.6**, **JavaScript** (no TypeScript), App Router, Tailwind CSS 4, with `cacheComponents` and `partialPrefetching` enabled.
@@ -67,13 +108,27 @@ layer stops for review before the next one starts.
 - Keep the Next.js scaffold at `new-portfolio-dina/`; set the Vercel project root directory accordingly.
 - Copy `portfolioDina` into `portfolioDinaNext_dev` once, then run migrations against the sandbox. Never develop against the legacy production database.
 - Backfill image dimensions in layer 1 so `width`/`height` can stay required.
-- Categories have **no** `displayOrder`; they sort by `createdAt` ascending (creation order). The home UI may still shuffle tiles per visit.
+- Categories have a `displayOrder` (home page thumbnail order) and sort by
+  `displayOrder` ascending, then `createdAt`. The designer reorders them with a
+  drag-and-drop screen in the admin layer.
 - Projects keep `displayOrder`, scoped per category.
+- `published` is the soft-delete flag: unpublished projects stay in the admin
+  and disappear from the public site. The 7 imported projects were published
+  during the layer 3 cutover.
+- A category with no published projects is hidden from the home page and
+  returns 404.
+- The home page keeps a stable order and static vertical offsets. It no longer
+  shuffles on every visit.
 - Remove the project `layout` field. Project detail renders images in a single column.
-- Remove `about.cvUrl` from `SiteSettings`.
+- Keep `about.cvUrl` in `SiteSettings` as an optional, currently unused field.
 - Keep `siteDescription` as an optional SEO override. If empty/absent, derive the default meta description from the first ~155 characters of `about.bio`.
 - Keep `contact.availableForWork` as an optional boolean even though no public UI uses it yet.
-- Keep the existing public UI language and visual styling. Do not redesign while migrating.
+- Keep the legacy visual styling, but the public UI strings are English.
+- `EmailLink` and `PhoneLink` ship in layer 3. Layer 4 only has to keep the
+  email and phone out of metadata, JSON-LD, the sitemap, and Open Graph tags.
+- Public data reads are cached in layer 3 with `"use cache"`, `cacheLife("max")`,
+  and the `categories`, `projects`, `category:{slug}`, and `settings` tags.
+  Layer 9 wires `revalidateTag`/`revalidatePath` after admin mutations.
 - Slugs are generated server-side. Do not silently change a slug on title edit; add a redirect if a slug ever changes.
 
 ## 3. Target structure
@@ -85,6 +140,7 @@ new-portfolio-dina/
 │   │   ├── (public)/
 │   │   │   ├── layout.js
 │   │   │   ├── page.js
+│   │   │   ├── not-found.js
 │   │   │   ├── work/[categorySlug]/page.js
 │   │   │   ├── work/[categorySlug]/[projectSlug]/page.js
 │   │   │   ├── about/page.js
@@ -114,7 +170,9 @@ new-portfolio-dina/
 │   │   ├── cloudinary.js
 │   │   ├── cloudinary-url.js
 │   │   ├── cloudinary-blur.js
+│   │   ├── public-data.js
 │   │   ├── serialize.js
+│   │   ├── use-hydrated.js
 │   │   └── revalidate.js
 │   └── models/
 │       ├── schemas/imageSchema.js
@@ -126,12 +184,15 @@ new-portfolio-dina/
     ├── copy-legacy-data.mjs
     ├── db-migrate.mjs
     ├── db-seed.mjs
+    ├── db-publish-existing.mjs
     ├── db-images.mjs
     ├── db-check.mjs
     └── check-cloudinary.mjs
 ```
 
-Client components (`"use client"`) are limited to the mobile nav toggle, lightbox, `EmailLink`, interactive animations, and admin interactivity (forms and drag-and-drop).
+Client components (`"use client"`) are limited to the mobile nav toggle, the
+flicker navigation links, the lightbox, `EmailLink`, `PhoneLink`, interactive
+animations, and admin interactivity (forms and drag-and-drop).
 
 ## 4. Routes
 
@@ -168,15 +229,19 @@ Client components (`"use client"`) are limited to the mobile nav toggle, lightbo
 ## 5. Data flow
 
 - Public pages query MongoDB directly in Server Components through small functions in the data layer, not through custom API routes.
-- Example functions: `getCategories()`, `getCategoryWithProjects(slug)`, `getProject(categorySlug, projectSlug)`, `getSettings()`.
+- Data layer functions live in `src/lib/public-data.js`:
+  `getPublishedCategories()`, `getCategoryWithProjects(slug)`,
+  `getProject(categorySlug, projectSlug)`, `getPublishedProjectParams()`, and
+  `getSettings()`.
 - All accessors call `await connectDB()` first. `bufferCommands` is disabled, so queries before a connection fail loudly.
-- Use `.lean()` and convert `_id`, references, and dates to plain strings before passing data to client components.
+- Use `.lean()` and convert `_id`, references, and dates to plain strings before passing data to client components (`src/lib/serialize.js`).
 - Admin mutations use Server Actions where possible, or Route Handlers for uploads/auth.
 - Cache tags:
   - `projects`
+  - `categories`
   - `category:{slug}`
   - `settings`
-- Home/category queries filter `published: true` and sort projects by `displayOrder` ascending. Categories sort by `createdAt` ascending.
+- Home/category queries filter `published: true` and sort projects by `displayOrder` ascending. Categories sort by `displayOrder` ascending, then `createdAt`.
 
 ## 6. Models
 
@@ -191,7 +256,8 @@ Client components (`"use client"`) are limited to the mobile nav toggle, lightbo
 
 - `name` (unique), `slug` (unique), `description`, `thumbnail`
 - `seoTitle`, `seoDescription` (optional)
-- No `displayOrder`; categories are ordered by `createdAt`.
+- `displayOrder`: required, default `0`. Controls the home page thumbnail order.
+- Index: `{ displayOrder: 1, createdAt: 1 }`.
 - Model guard: `mongoose.models.Category || mongoose.model("Category", schema)`.
 
 ### `Project`
@@ -215,9 +281,9 @@ Client components (`"use client"`) are limited to the mobile nav toggle, lightbo
 - `siteDescription` optional SEO override, max 160 characters.
 - `about.bio` required, any length, no maxlength. Preserve line breaks in the UI with `white-space: pre-line`.
 - `about.portrait`, `about.software`, `about.languages`.
+- `about.cvUrl`: optional, kept from the legacy schema, not rendered yet.
 - `contact.email` required, lowercase; `contact.phone`, `contact.location`, `contact.availableForWork`.
 - `socialLinks.linkedin` and `socialLinks.behance`, both must start with `https://` when set.
-- No `about.cvUrl`.
 - Explicit `sitesettings` collection name.
 - Model guard.
 
@@ -275,12 +341,16 @@ Client components (`"use client"`) are limited to the mobile nav toggle, lightbo
 - JSON-LD:
   - `Person` on About.
   - `CreativeWork` or `ImageObject` on project pages.
-- Public email protection:
+- Public email protection (already implemented in layer 3):
   - Store the full email in `SiteSettings.contact.email`.
   - In the server component, split it and pass `user` and `domain` as separate props to `EmailLink`.
   - Never pass the full address as one prop, and never include it in metadata, JSON-LD, sitemap, robots, or server-rendered text.
-  - `EmailLink` assembles the address in `useEffect` and renders a real `mailto:` link after hydration, with a non-JS fallback.
-  - Apply the same technique to the phone number if shown.
+  - `EmailLink` assembles the address only after hydration and renders a real
+    `mailto:` link, with a non-JS fallback. The hydration gate is
+    `useSyncExternalStore` (`src/lib/use-hydrated.js`) instead of a
+    `useEffect` + `setState`, because the installed React lint rules reject
+    synchronous state updates inside effects.
+  - `PhoneLink` uses the same split-props technique with `prefix` and `rest`.
 
 ## 10. Reordering
 
@@ -290,11 +360,15 @@ Client components (`"use client"`) are limited to the mobile nav toggle, lightbo
 
 ## 11. Caching and revalidation (Next.js 16)
 
-`cacheComponents` is already enabled. Caching APIs differ from older Next.js versions, so verify against the installed Next.js 16 docs before implementing layers 3 and 9.
+`cacheComponents` is already enabled. Caching APIs differ from older Next.js versions, so verify against the installed Next.js 16 docs before implementing layer 9.
 
-- Public data fetches are tagged with `projects`, `category:{slug}`, and `settings`.
+- Public data fetches in `src/lib/public-data.js` use `"use cache"` with
+  `cacheLife("max")` and the tags `projects`, `categories`, `category:{slug}`,
+  and `settings`.
 - Use `revalidateTag`/`revalidatePath` after admin mutations.
-- `generateStaticParams` covers published categories and projects.
+- `generateStaticParams` covers published categories and projects. The build
+  fails if there are no published projects, so keep at least one project
+  published.
 - New projects/categories must be reachable after revalidation; verify the `dynamicParams`/`use cache` behavior in Next.js 16 before relying on it.
 - Do not use the Edge runtime for anything that talks to MongoDB.
 
@@ -331,8 +405,8 @@ variables are not used.
 
 1. **DB connection and models** — `src/lib/db.js`, models, `.env.example`, legacy data copy, image-dimension backfill, indexes, seed/check scripts.
 2. **Cloudinary** — per-image loader, `CloudImage` wrapper, URL helpers, deletion/signature helpers, blur backfill, About portrait backfill.
-3. **Public pages** — public layout, home, category, project, about, contact, 404s, mobile-first styling.
-4. **SEO** — metadata, canonical URLs, OG/Twitter images, sitemap, robots, JSON-LD, `EmailLink`.
+3. **Public pages** — public layout, home, category, project, about, contact, 404s, footer, lightbox, `EmailLink`/`PhoneLink`, mobile-first styling.
+4. **SEO** — metadata, canonical URLs, OG/Twitter images, sitemap, robots, JSON-LD.
 5. **Auth and admin layout** — login, session cookie, route guards, admin shell, `noindex`.
 6. **Admin CRUD** — categories, projects, settings; slug generation; Cloudinary cleanup.
 7. **Reordering** — images within a project and projects within a category.
@@ -344,12 +418,21 @@ variables are not used.
 - **Legacy image dimensions:** all existing images lacked `width`/`height`; the layer 1 migration backfilled them before required validation is exercised.
 - **Cloudinary configuration:** `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` must match the cloud name inside `CLOUDINARY_URL`; `npm run cloudinary:check` verifies this and fetches real transforms.
 - **Next.js 16 image API:** `priority` is deprecated. Use `preload`, `loading="eager"`, or `fetchPriority="high"` only for above-the-fold images.
-- **Hardcoded Contact posters:** they are constants with public ids and dimensions. Update them if the assets are replaced.
+- **Hardcoded Contact posters:** they are constants with public ids, dimensions, and blur placeholders. Update them if the assets are replaced.
 - **Settings singleton:** backfill `key: "main"` before creating the unique index, and use the native collection because `immutable` blocks normal updates.
-- **`.lean()` and removed fields:** `lean()` can return fields no longer in the schema. The migration unsets category `displayOrder` and project `layout` so they do not leak into public payloads.
+- **`.lean()` and removed fields:** `lean()` can return fields no longer in the schema. The migration unsets project `layout` so it does not leak into public payloads.
 - **Slug changes:** title edits must not silently change slugs. Add redirects if a slug changes.
 - **Unique project titles:** the legacy schema makes `title` globally unique. Keep it for now; revisit if the designer needs duplicate titles across categories.
-- **Category ordering:** no reorder UI; creation order is the stable base order.
+- **Category ordering:** `displayOrder` is backfilled `1..n` in creation order. The admin reorder screen in layer 7 renumbers it.
+- **Empty categories:** a category without published projects returns 404 and is hidden from the home page.
+- **404 status codes:** published categories and projects are fully prerendered, so
+  they are served as static pages. An unknown slug is rendered dynamically, and
+  Next.js 16 streams the not-found UI, so the first response is `200` with a
+  `<meta name="robots" content="noindex" />` tag and later responses are `404`.
+  This is the documented Next.js behavior for `notFound()` after streaming
+  starts. Verify it in layer 9 and decide whether `dynamicParams = false` is
+  worth the loss of on-demand routes for newly published work.
+- **Published flag:** `scripts/db-publish-existing.mjs` must only run during the cutover. Running it later republishes drafts.
 - **Email scraping:** the public email must never appear as a single string in HTML, props, metadata, or JSON-LD.
 - **Next.js 16 caching:** `cacheComponents` changes the caching model; verify APIs before implementing tags and revalidation.
 - **Atlas access from Vercel:** build-time prerendering and runtime functions must be able to reach Atlas.

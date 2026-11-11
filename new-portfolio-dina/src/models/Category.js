@@ -1,8 +1,6 @@
 import mongoose from "mongoose";
 import imageSchema from "./schemas/imageSchema.js";
 
-// Categories are shown in creation order on the home page. There is no
-// displayOrder field; the home UI may still shuffle the tiles per visit.
 const categorySchema = new mongoose.Schema(
   {
     name: {
@@ -27,6 +25,14 @@ const categorySchema = new mongoose.Schema(
 
     thumbnail: imageSchema,
 
+    // Home page thumbnail order. New categories should be assigned
+    // (lowest in the collection) - 1 by the admin layer so they appear first.
+    displayOrder: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+
     seoTitle: {
       type: String,
       trim: true,
@@ -41,6 +47,8 @@ const categorySchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+categorySchema.index({ displayOrder: 1, createdAt: 1 });
 
 const Category =
   mongoose.models.Category || mongoose.model("Category", categorySchema);

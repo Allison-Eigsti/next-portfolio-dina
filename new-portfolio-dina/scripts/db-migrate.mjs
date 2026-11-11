@@ -60,6 +60,8 @@ async function main() {
     settingsKeyMissing: 0,
     categories: 0,
     categoryThumbsMissing: 0,
+    categoryOrdersMissing: 0,
+    categoryOrdersBackfilled: 0,
     projects: 0,
     projectThumbsMissing: 0,
     projectImagesMissing: 0,
@@ -94,6 +96,37 @@ async function main() {
   // 2. Category thumbnails
   const categories = await Category.find({}).lean();
   summary.categories = categories.length;
+
+  const categoriesMissingOrder = categories.filter(
+    (category) => !Number.isFinite(category.displayOrder),
+  );
+  summary.categoryOrdersMissing = categoriesMissingOrder.length;
+
+  if (apply && categoriesMissingOrder.length > 0) {
+    const existingOrders = categories
+      .filter((category) => Number.isFinite(category.displayOrder))
+      .map((category) => category.displayOrder);
+    let nextOrder =
+      existingOrders.length > 0 ? Math.max(...existingOrders) + 1 : 1;
+
+    const orderedMissing = [...categoriesMissingOrder].sort(
+      (a, b) =>
+        (a.createdAt ? new Date(a.createdAt).getTime() : 0) -
+          (b.createdAt ? new Date(b.createdAt).getTime() : 0) ||
+        String(a._id).localeCompare(String(b._id)),
+    );
+
+    const result = await Category.bulkWrite(
+      orderedMissing.map((category) => ({
+        updateOne: {
+          filter: { _id: category._id },
+          update: { $set: { displayOrder: nextOrder++ } },
+        },
+      })),
+    );
+
+    summary.categoryOrdersBackfilled = result.modifiedCount;
+  }
 
   for (const category of categories) {
     if (!imageNeedsSize(category.thumbnail)) continue;
@@ -192,29 +225,15 @@ async function main() {
   // 4. Remove fields that are no longer part of the models
   if (apply) {
     summary.legacyFieldsRemoved = {
-      settingsCvUrl: 0,
-      categoryDisplayOrder: 0,
       projectLayout: 0,
     };
 
     if (!keepLegacyFields) {
-      const settingsCleanup = await SiteSettings.collection.updateMany(
-        {},
-        { $unset: { "about.cvUrl": "" } },
-      );
-      const categoryCleanup = await Category.collection.updateMany(
-        {},
-        { $unset: { displayOrder: "" } },
-      );
       const projectCleanup = await Project.collection.updateMany(
         {},
         { $unset: { layout: "" } },
       );
 
-      summary.legacyFieldsRemoved.settingsCvUrl =
-        settingsCleanup.modifiedCount;
-      summary.legacyFieldsRemoved.categoryDisplayOrder =
-        categoryCleanup.modifiedCount;
       summary.legacyFieldsRemoved.projectLayout = projectCleanup.modifiedCount;
     }
   }
