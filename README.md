@@ -498,3 +498,4 @@ De esta manera la URL de la API cambia entre entornos sin modificar el código d
 - Reiniciar el servidor de Vite después de modificar las variables de entorno.
 - No establecer manualmente la cabecera `Content-Type` cuando se utiliza `FormData`, ya que el navegador genera automáticamente el `boundary` necesario para `multipart/form-data`.
 - El script de seed solo debe ejecutarse una vez para crear el administrador.
+# next-portfolio-dina
