@@ -14,13 +14,13 @@ async function main() {
     return;
   }
 
-  const siteTitle = process.env.SEED_SITE_TITLE;
+  const siteTitle = process.env.SEED_SITE_TITLE || "Dina Abouelella";
   const email = process.env.SEED_SITE_EMAIL;
   const bio = process.env.SEED_SITE_BIO;
 
-  if (!siteTitle || !email || !bio) {
+  if (!email || !bio) {
     throw new Error(
-      "Set SEED_SITE_TITLE, SEED_SITE_EMAIL, and SEED_SITE_BIO to seed an empty database.",
+      "Set SEED_SITE_EMAIL and SEED_SITE_BIO to seed an empty database.",
     );
   }
 

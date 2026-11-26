@@ -1,6 +1,12 @@
 import Link from "next/link";
 import PublicShell from "@/components/public/PublicShell";
 
+export const metadata = {
+  title: "Page not found",
+  description: "The page you are looking for does not exist.",
+  robots: { index: false, follow: false },
+};
+
 export default function NotFound() {
   return (
     <PublicShell>

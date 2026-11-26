@@ -1,5 +1,11 @@
 import Link from "next/link";
 
+export const metadata = {
+  title: "Page not found",
+  description: "The page you are looking for does not exist.",
+  robots: { index: false, follow: false },
+};
+
 export default function PublicNotFound() {
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-8 py-24">

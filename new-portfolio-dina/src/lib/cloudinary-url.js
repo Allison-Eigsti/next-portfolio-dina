@@ -82,11 +82,15 @@ export function getCloudinaryThumbnail(publicId, size = 200, options = {}) {
   });
 }
 
-export function getCloudinaryOgImage(publicId, options = {}) {
+export function getCloudinaryOgImage(
+  publicId,
+  { gravity = "auto", ...options } = {},
+) {
   return buildCloudinaryUrl(publicId, {
     width: 1200,
     height: 630,
     crop: "fill",
+    gravity,
     format: "jpg",
     ...options,
   });

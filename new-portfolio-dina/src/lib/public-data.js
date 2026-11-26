@@ -114,3 +114,60 @@ export async function getSettings() {
 
   return serializeSettings(settings);
 }
+
+function toIsoString(value) {
+  if (!value) return null;
+
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+// Sitemap data uses the same cache tags as the public pages so layer 9 can
+// invalidate it alongside the pages it describes.
+export async function getSitemapData() {
+  "use cache";
+  cacheLife("max");
+  cacheTag("categories", "projects", "settings");
+
+  await connectDB();
+
+  const [categoryIds, settings] = await Promise.all([
+    Project.distinct("category", { published: true }),
+    SiteSettings.findOne({ key: "main" }).select("updatedAt").lean(),
+  ]);
+
+  const settingsUpdatedAt = toIsoString(settings?.updatedAt);
+
+  if (categoryIds.length === 0) {
+    return { categories: [], projects: [], settingsUpdatedAt };
+  }
+
+  const [categories, projects] = await Promise.all([
+    Category.find({ _id: { $in: categoryIds } })
+      .select("slug updatedAt")
+      .sort({ displayOrder: 1, createdAt: 1 })
+      .lean(),
+    Project.find({ category: { $in: categoryIds }, published: true })
+      .select("slug category updatedAt")
+      .populate("category", "slug")
+      .sort({ displayOrder: -1, createdAt: 1 })
+      .lean(),
+  ]);
+
+  return {
+    categories: categories
+      .filter((category) => category?.slug)
+      .map((category) => ({
+        slug: category.slug,
+        updatedAt: toIsoString(category.updatedAt),
+      })),
+    projects: projects
+      .filter((project) => project?.slug && project.category?.slug)
+      .map((project) => ({
+        categorySlug: project.category.slug,
+        projectSlug: project.slug,
+        updatedAt: toIsoString(project.updatedAt),
+      })),
+    settingsUpdatedAt,
+  };
+}

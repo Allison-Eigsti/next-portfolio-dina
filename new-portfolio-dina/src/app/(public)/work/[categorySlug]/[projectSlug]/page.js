@@ -1,18 +1,74 @@
+import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
+import JsonLd from "@/components/public/JsonLd";
 import ProjectGallery from "@/components/public/ProjectGallery";
-import { getProject, getPublishedProjectParams } from "@/lib/public-data";
+import {
+  getProject,
+  getPublishedProjectParams,
+  getSettings,
+} from "@/lib/public-data";
+import {
+  absoluteUrl,
+  buildPageMetadata,
+  getProjectSeo,
+} from "@/lib/seo";
 
 export async function generateStaticParams() {
   return getPublishedProjectParams();
 }
 
-export default async function ProjectPage({ params }) {
+export async function generateMetadata({ params }) {
+  "use cache";
+  cacheLife("max");
+
   const { categorySlug, projectSlug } = await params;
   const data = await getProject(categorySlug, projectSlug);
 
   if (!data) notFound();
 
-  const { project } = data;
+  const settings = await getSettings();
+  const seo = getProjectSeo(data.project, data.category, settings);
+
+  return buildPageMetadata({
+    title: seo.title,
+    description: seo.description,
+    path: `/work/${categorySlug}/${projectSlug}`,
+    siteTitle: seo.siteTitle,
+    image: seo.image,
+    type: "article",
+  });
+}
+
+export default async function ProjectPage({ params }) {
+  const { categorySlug, projectSlug } = await params;
+  const [data, settings] = await Promise.all([
+    getProject(categorySlug, projectSlug),
+    getSettings(),
+  ]);
+
+  if (!data) notFound();
+
+  const { project, category } = data;
+  const seo = getProjectSeo(project, category, settings);
+  const dateCreated = project.year
+    ? String(project.year)
+    : project.updatedAt || undefined;
+
+  const creativeWorkJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: seo.title,
+    description: seo.description,
+    creator: {
+      "@type": "Person",
+      name: seo.siteTitle,
+    },
+    url: absoluteUrl(`/work/${category.slug}/${project.slug}`),
+    ...(dateCreated ? { dateCreated } : {}),
+    ...(seo.image ? { image: seo.image.url } : {}),
+    ...(project.tags.length > 0 ? { keywords: project.tags.join(", ") } : {}),
+  };
+
   const details = [
     ["Client", project.client || "—"],
     ["Agency", project.agency || "—"],
@@ -25,6 +81,8 @@ export default async function ProjectPage({ params }) {
 
   return (
     <div className="mx-auto max-w-6xl px-8 py-16">
+      <JsonLd data={creativeWorkJsonLd} />
+
       <header className="mb-16">
         <h1 className="text-5xl font-black tracking-tight sm:text-7xl">
           {project.title}

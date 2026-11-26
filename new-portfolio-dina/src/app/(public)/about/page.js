@@ -1,8 +1,30 @@
 import CloudImage from "@/components/CloudImage";
+import JsonLd from "@/components/public/JsonLd";
 import { getSettings } from "@/lib/public-data";
+import {
+  absoluteUrl,
+  buildPageMetadata,
+  getOgImage,
+  getPortraitOgImage,
+  truncateDescription,
+} from "@/lib/seo";
 
 const label =
   "text-[11px] font-semibold uppercase tracking-[0.2em] text-gray-400";
+
+export async function generateMetadata() {
+  const settings = await getSettings();
+  const siteTitle = settings?.siteTitle || "Portfolio";
+  const bio = settings?.about?.bio || "";
+
+  return buildPageMetadata({
+    title: "About",
+    description: truncateDescription(`About ${siteTitle}. ${bio}`),
+    path: "/about",
+    siteTitle,
+    image: getPortraitOgImage(settings?.about?.portrait),
+  });
+}
 
 export default async function AboutPage() {
   const settings = await getSettings();
@@ -13,9 +35,26 @@ export default async function AboutPage() {
 
   const about = settings.about;
   const portrait = about.portrait;
+  const siteTitle = settings.siteTitle || "Portfolio";
+  const sameAs = [
+    settings.socialLinks?.linkedin,
+    settings.socialLinks?.behance,
+  ].filter(Boolean);
+  const ogImage = getOgImage(portrait);
+
+  const personJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: siteTitle,
+    url: absoluteUrl("/about"),
+    ...(ogImage ? { image: ogImage.url } : {}),
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+  };
 
   return (
     <div className="mx-auto w-full px-8 py-16 xl:max-w-7xl 2xl:max-w-[96rem]">
+      <JsonLd data={personJsonLd} />
+
       <h1 className="sr-only">About</h1>
 
       <div className="grid grid-cols-12 gap-x-6 gap-y-14 sm:gap-y-0">

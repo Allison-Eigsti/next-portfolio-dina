@@ -3,11 +3,28 @@ import EmailLink from "@/components/public/EmailLink";
 import PhoneLink from "@/components/public/PhoneLink";
 import { getSettings } from "@/lib/public-data";
 import { CONTACT_POSTERS } from "@/lib/contact-posters";
-
+import {
+  buildPageMetadata,
+  getOgImage,
+  truncateDescription,
+} from "@/lib/seo";
 
 const link =
   "text-3xl font-light leading-snug tracking-tight text-gray-900 underline-offset-8 transition-colors hover:text-gray-500 hover:underline sm:text-5xl";
 
+export async function generateMetadata() {
+  const settings = await getSettings();
+  const siteTitle = settings?.siteTitle || "Portfolio";
+  const bio = settings?.about?.bio || "";
+
+  return buildPageMetadata({
+    title: "Contact",
+    description: truncateDescription(`Contact ${siteTitle}. ${bio}`),
+    path: "/contact",
+    siteTitle,
+    image: getOgImage(settings?.about?.portrait),
+  });
+}
 
 export default async function ContactPage() {
   const settings = await getSettings();
