@@ -16,15 +16,29 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
-    password: {
+    // Only ever a bcrypt hash. Hidden by default; auth code opts in with
+    // .select("+passwordHash").
+    passwordHash: {
       type: String,
       required: true,
+      select: false,
     },
 
     role: {
       type: String,
       enum: ["admin"],
       default: "admin",
+    },
+
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    lockedUntil: {
+      type: Date,
+      default: null,
     },
   },
   {

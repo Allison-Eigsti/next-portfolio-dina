@@ -11,13 +11,17 @@
     "db:copy": "node --env-file-if-exists=.env.local scripts/copy-legacy-data.mjs",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs",
     "db:seed": "node --env-file-if-exists=.env.local scripts/db-seed.mjs",
+    "db:seed-admin": "node --env-file-if-exists=.env.local scripts/db-seed-admin.mjs",
+    "admin:unlock": "node --env-file-if-exists=.env.local scripts/admin-unlock.mjs",
     "db:publish-existing": "node --env-file-if-exists=.env.local scripts/db-publish-existing.mjs",
     "db:images": "node --env-file-if-exists=.env.local scripts/db-images.mjs",
     "db:check": "node --env-file-if-exists=.env.local scripts/db-check.mjs",
     "cloudinary:check": "node --env-file-if-exists=.env.local scripts/check-cloudinary.mjs"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
+    "jose": "^6.2.18",
     "mongoose": "^9.12.1",
     "next": "16.4.6",
     "react": "19.3.0",
